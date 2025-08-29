@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image + Name Share</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+  <div class="max-w-3xl mx-auto p-6 bg-white rounded-2xl shadow-xl mt-6">
+    <h1 class="text-3xl font-extrabold mb-6 text-center">Image + Name Share</h1>
+    <div class="space-y-6">
+      <!-- Image Upload -->
+      <label class="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 cursor-pointer hover:bg-gray-50 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l-4-4m4 4l4-4"/>
+        </svg>
+        <span class="text-gray-700 font-medium">Upload Image</span>
+        <input type="file" accept="image/*" id="imageInput" class="hidden" />
+      </label>
+
+      <!-- Name input -->
+      <input
+        id="nameInput"
+        placeholder="Type name or caption"
+        class="w-full p-3 border rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+
+      <!-- Buttons -->
+      <div class="flex gap-3 justify-center">
+        <button id="shareBtn" class="flex items-center gap-2 px-5 py-3 bg-green-600 text-white font-semibold rounded-xl shadow hover:bg-green-700 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v16h16V4H4zm4 8h8"/>
+          </svg>
+          Share to WhatsApp
+        </button>
+        <button id="downloadBtn" class="flex items-center gap-2 px-5 py-3 bg-blue-600 text-white font-semibold rounded-xl shadow hover:bg-blue-700 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v16h16V4H4zm4 8h8"/>
+          </svg>
+          Download Image
+        </button>
+      </div>
+
+      <!-- Preview -->
+      <div class="border rounded-xl p-4 bg-gray-50">
+        <strong class="block mb-2">Preview</strong>
+        <canvas id="canvas" style="width: 100%; height: auto; display: none;"></canvas>
+        <div id="noImage" class="p-8 text-center text-gray-400">No image selected yet</div>
+        <img id="hiddenImg" alt="hidden-img" style="display: none;" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Adsterra Ads Section -->
+  <div class="max-w-3xl mx-auto mt-6 text-center">
+    <script type="text/javascript">
+      atOptions = {
+        'key' : '5756bee0bf71198a0378bcb9a22c0578',
+        'format' : 'iframe',
+        'height' : 60,
+        'width' : 468,
+        'params' : {}
+      };
+    </script>
+    <script type="text/javascript" src="//www.highperformanceformat.com/5756bee0bf71198a0378bcb9a22c0578/invoke.js"></script>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('imageInput');
+    const nameInput = document.getElementById('nameInput');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const hiddenImg = document.getElementById('hiddenImg');
+    const noImage = document.getElementById('noImage');
+    let previewUrl = '';
+    let nameText = '';
+
+    fileInput.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      previewUrl = URL.createObjectURL(f);
+      hiddenImg.src = previewUrl;
+      hiddenImg.onload = () => drawCanvas();
+    });
+
+    nameInput.addEventListener('input', (e) => {
+      nameText = e.target.value;
+      if (previewUrl) drawCanvas();
+    });
+
+    function drawCanvas() {
+      noImage.style.display = 'none';
+      canvas.style.display = 'block';
+      const maxW = 1200;
+      const scale = Math.min(1, maxW / hiddenImg.width);
+      canvas.width = Math.round(hiddenImg.width * scale);
+      canvas.height = Math.round(hiddenImg.height * scale);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(hiddenImg, 0, 0, canvas.width, canvas.height);
+      const stripHeight = Math.round(canvas.height * 0.16);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(0, canvas.height - stripHeight, canvas.width, stripHeight);
+      const fontSize = Math.round(stripHeight * 0.45);
+      ctx.font = fontSize + 'px sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      const padding = Math.round(stripHeight * 0.22);
+      const maxWidth = canvas.width - padding * 2;
+      let display = nameText;
+      while (ctx.measureText(display).width > maxWidth && display.length > 0) {
+        display = display.slice(0, -1);
+      }
+      if (display !== nameText) display = display.slice(0, -3) + '...';
+      ctx.fillText(display, padding, canvas.height - stripHeight/2);
+    }
+
+    function getCanvasBlob() {
+      return new Promise(res => canvas.toBlob(res, 'image/png'));
+    }
+
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      const blob = await getCanvasBlob();
+      const fileForShare = new File([blob], 'shared-image.png', {type: 'image/png'});
+      try {
+        if (navigator.canShare && navigator.canShare({files: [fileForShare]})) {
+          await navigator.share({files: [fileForShare], text: nameText || undefined});
+          return;
+        }
+      } catch(e){ console.warn(e); }
+      const msg = encodeURIComponent((nameText?nameText+'\n':'')+'Shared image');
+      window.open('https://wa.me/?text='+msg, '_blank');
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', async () => {
+      const blob = await getCanvasBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'image-with-name.png';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
